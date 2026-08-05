@@ -1,24 +1,50 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { z } from "zod";
+import { v2 as cloudinary } from "cloudinary";
 
-const uploadSchema = z.object({
-  latitude: z.number().min(-90).max(90),
-  longitude: z.number().min(-180).max(180),
-  confidence_score: z.number().min(0).max(1),
-  image_url: z.string().url().optional(),
-  timestamp: z.string().datetime().optional(),
-  source: z.string().optional(),
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME!,
+  api_key:    process.env.CLOUDINARY_API_KEY!,
+  api_secret: process.env.CLOUDINARY_API_SECRET!,
 });
 
 const DEDUP_RADIUS_METERS = 2;
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const data = uploadSchema.parse(body);
+    const formData = await request.formData();
 
-    // Spatial deduplication using raw SQL (PostGIS ST_DWithin)
+    // ── Parse fields ──────────────────────────
+    const latitude        = parseFloat(formData.get("latitude") as string);
+    const longitude       = parseFloat(formData.get("longitude") as string);
+    const confidence_score = parseFloat(formData.get("confidence_score") as string);
+    const timestamp       = formData.get("timestamp") as string | null;
+    const source          = (formData.get("source") as string) ?? "edge-device";
+    const imageFile       = formData.get("image") as File | null;
+
+    // ── Validasi ──────────────────────────────
+    if (isNaN(latitude) || isNaN(longitude) || isNaN(confidence_score)) {
+      return NextResponse.json(
+        { success: false, message: "latitude, longitude, confidence_score wajib diisi." },
+        { status: 400 }
+      );
+    }
+
+    if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+      return NextResponse.json(
+        { success: false, message: "Koordinat tidak valid." },
+        { status: 400 }
+      );
+    }
+
+    if (confidence_score < 0 || confidence_score > 1) {
+      return NextResponse.json(
+        { success: false, message: "confidence_score harus antara 0 dan 1." },
+        { status: 400 }
+      );
+    }
+
+    // ── Deduplikasi spasial (PostGIS) ─────────
     const duplicateCheck = await prisma.$queryRawUnsafe<{ count: bigint }[]>(
       `
       SELECT COUNT(*) as count
@@ -29,65 +55,82 @@ export async function POST(request: NextRequest) {
         $3
       )
       `,
-      data.longitude,
-      data.latitude,
+      longitude,
+      latitude,
       DEDUP_RADIUS_METERS
     );
 
-    const count = Number(duplicateCheck[0]?.count ?? 0);
-
-    if (count > 0) {
+    if (Number(duplicateCheck[0]?.count ?? 0) > 0) {
       return NextResponse.json(
         {
-          success: false,
-          message: `Titik duplikat terdeteksi dalam radius ${DEDUP_RADIUS_METERS}m. Data tidak disimpan.`,
+          success:   false,
           duplicate: true,
+          message:   `Titik duplikat dalam radius ${DEDUP_RADIUS_METERS}m. Data dilewati.`,
         },
         { status: 409 }
       );
     }
 
-    // Insert new pothole
-    const pothole = await prisma.$queryRawUnsafe<unknown[]>(
-      `
-      INSERT INTO potholes (id, latitude, longitude, confidence_score, image_url, timestamp, source, location, created_at, updated_at)
-      VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, ST_SetSRID(ST_MakePoint($1, $2), 4326), NOW(), NOW())
-      RETURNING id, latitude, longitude, confidence_score, image_url, timestamp, source, created_at
-      `,
-      data.latitude,
-      data.longitude,
-      data.confidence_score,
-      data.image_url ?? null,
-      data.timestamp ? new Date(data.timestamp) : new Date(),
-      data.source ?? "edge-device"
-    );
+    // ── Upload gambar ke Cloudinary ───────────
+    let imageUrl: string | null = null;
+    let cloudinaryId: string | null = null;
 
-    return NextResponse.json(
-      {
-        success: true,
-        message: "Data pothole berhasil disimpan.",
-        data: pothole[0],
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Validasi data gagal.",
-          errors: error.errors,
-        },
-        { status: 400 }
+    if (imageFile && imageFile.size > 0) {
+      const arrayBuffer = await imageFile.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+
+      const uploadResult = await new Promise<{ secure_url: string; public_id: string }>(
+        (resolve, reject) => {
+          cloudinary.uploader
+            .upload_stream(
+              {
+                folder:        "pothole-detection",
+                resource_type: "image",
+                format:        "jpg",
+              },
+              (error, result) => {
+                if (error || !result) return reject(error);
+                resolve(result as { secure_url: string; public_id: string });
+              }
+            )
+            .end(buffer);
+        }
       );
+
+      imageUrl     = uploadResult.secure_url;
+      cloudinaryId = uploadResult.public_id;
     }
 
+    // ── Simpan ke database ────────────────────
+    const pothole = await prisma.$queryRawUnsafe<unknown[]>(
+      `
+      INSERT INTO potholes
+        (id, latitude, longitude, confidence_score, image_url, cloudinary_id,
+         timestamp, source, location, created_at, updated_at)
+      VALUES
+        (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7,
+         ST_SetSRID(ST_MakePoint($2, $1), 4326), NOW(), NOW())
+      RETURNING id, latitude, longitude, confidence_score,
+                image_url, timestamp, source, created_at
+      `,
+      latitude,
+      longitude,
+      confidence_score,
+      imageUrl,
+      cloudinaryId,
+      timestamp ? new Date(timestamp) : new Date(),
+      source
+    );
+
+    return NextResponse.json(
+      { success: true, message: "Data pothole berhasil disimpan.", data: pothole[0] },
+      { status: 201 }
+    );
+
+  } catch (error) {
     console.error("Upload error:", error);
     return NextResponse.json(
-      {
-        success: false,
-        message: "Terjadi kesalahan server internal.",
-      },
+      { success: false, message: "Terjadi kesalahan server internal." },
       { status: 500 }
     );
   }
