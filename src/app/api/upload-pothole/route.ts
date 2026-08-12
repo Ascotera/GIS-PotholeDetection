@@ -20,7 +20,29 @@ export async function POST(request: NextRequest) {
     const confidence_score = parseFloat(formData.get("confidence_score") as string);
     const timestamp       = formData.get("timestamp") as string | null;
     const source          = (formData.get("source") as string) ?? "edge-device";
+    const boundingBoxesStr = formData.get("bounding_boxes") as string | null;
     const imageFile       = formData.get("image") as File | null;
+
+    // Parse bounding boxes (JSON string → validated array)
+    let boundingBoxes: object[] | null = null;
+    if (boundingBoxesStr) {
+      try {
+        const parsed = JSON.parse(boundingBoxesStr);
+        if (Array.isArray(parsed)) {
+          boundingBoxes = parsed.map((box: Record<string, unknown>) => ({
+            x1: Number(box.x1),
+            y1: Number(box.y1),
+            x2: Number(box.x2),
+            y2: Number(box.y2),
+            confidence: Number(box.confidence),
+            class_name: String(box.class_name ?? "pothole"),
+          }));
+        }
+      } catch {
+        // Invalid JSON — skip bounding boxes
+        boundingBoxes = null;
+      }
+    }
 
     // ── Validasi ──────────────────────────────
     if (isNaN(latitude) || isNaN(longitude) || isNaN(confidence_score)) {
@@ -106,18 +128,19 @@ export async function POST(request: NextRequest) {
       `
       INSERT INTO potholes
         (id, latitude, longitude, confidence_score, image_url, cloudinary_id,
-         timestamp, source, location, created_at, updated_at)
+         bounding_boxes, timestamp, source, location, created_at, updated_at)
       VALUES
-        (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7,
+        (gen_random_uuid(), $1, $2, $3, $4, $5, $6::jsonb, $7, $8,
          ST_SetSRID(ST_MakePoint($2, $1), 4326), NOW(), NOW())
       RETURNING id, latitude, longitude, confidence_score,
-                image_url, timestamp, source, created_at
+                image_url, bounding_boxes, timestamp, source, created_at
       `,
       latitude,
       longitude,
       confidence_score,
       imageUrl,
       cloudinaryId,
+      boundingBoxes ? JSON.stringify(boundingBoxes) : null,
       timestamp ? new Date(timestamp) : new Date(),
       source
     );

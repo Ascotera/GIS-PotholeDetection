@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
     const endDate = searchParams.get("endDate");
 
     let query = `
-      SELECT id, latitude, longitude, confidence_score, image_url, timestamp, source, created_at
+      SELECT id, latitude, longitude, confidence_score, image_url, bounding_boxes, timestamp, source, created_at
       FROM potholes
       WHERE confidence_score >= $1 AND confidence_score <= $2
     `;
@@ -34,6 +34,7 @@ export async function GET(request: NextRequest) {
         longitude: number;
         confidence_score: number;
         image_url: string | null;
+        bounding_boxes: unknown;
         timestamp: Date;
         source: string | null;
         created_at: Date;
@@ -68,6 +69,7 @@ export async function GET(request: NextRequest) {
         longitude: p.longitude,
         confidenceScore: p.confidence_score,
         imageUrl: p.image_url,
+        boundingBoxes: p.bounding_boxes,
         timestamp: p.timestamp.toISOString(),
         source: p.source,
         createdAt: p.created_at.toISOString(),

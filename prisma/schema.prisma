@@ -18,6 +18,7 @@ model Pothole {
   confidenceScore Float    @map("confidence_score")
   imageUrl        String?  @map("image_url")
   cloudinaryId    String?  @map("cloudinary_id")
+  boundingBoxes   String?  @map("bounding_boxes")  // JSON: [{x1,y1,x2,y2,confidence,class_name}]
   timestamp       DateTime @default(now())
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
