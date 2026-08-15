@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -13,12 +13,13 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Pothole } from "@/types/pothole";
 import { PotholePopup } from "./PotholePopup";
+import { ClusterPopup } from "./ClusterPopup";
 
 // Kecamatan Genuk center coordinates
 const GENUK_CENTER: [number, number] = [-7.0054, 110.4376];
 const DEFAULT_ZOOM = 13;
 
-// Single marker icon (accent green — consistent, no severity classification)
+// Single marker icon (red — pothole)
 function createMarkerIcon(): L.DivIcon {
   const color = "#EF4444";
   const size = 16;
@@ -52,7 +53,7 @@ function createMarkerIcon(): L.DivIcon {
 // Cluster icon
 function createClusterIcon(count: number): L.DivIcon {
   const size = count < 10 ? 36 : count < 50 ? 44 : 52;
-  const color = "rgba(59, 130, 246, 0.8)";
+  const color = "rgba(59, 130, 246, 0.85)";
 
   return L.divIcon({
     className: "cluster-icon",
@@ -69,9 +70,8 @@ function createClusterIcon(count: number): L.DivIcon {
         font-weight: 700;
         font-size: ${count >= 100 ? 11 : 13}px;
         font-family: 'Fira Code', monospace;
-        box-shadow: 0 0 20px ${color};
-        border: 3px solid rgba(255,255,255,0.3);
-        backdrop-filter: blur(4px);
+        box-shadow: 0 2px 12px ${color};
+        border: 3px solid rgba(255,255,255,0.5);
       ">${count}</div>
     `,
     iconSize: [size, size],
@@ -91,8 +91,11 @@ function MarkerCluster({
     { center: [number, number]; count: number; points: Pothole[] }[]
   >([]);
   const map = useMap();
+  const potholesRef = useRef(potholes);
+  potholesRef.current = potholes;
+  const clustersKeyRef = useRef("");
 
-  const recomputeClusters = () => {
+  const recomputeClusters = useCallback(() => {
     const zoom = map.getZoom();
     const bounds = map.getBounds();
 
@@ -102,7 +105,7 @@ function MarkerCluster({
       { center: [number, number]; points: Pothole[] }
     >();
 
-    potholes.forEach((p) => {
+    potholesRef.current.forEach((p) => {
       if (!bounds.contains(L.latLng(p.latitude, p.longitude))) return;
 
       const gridKey = `${Math.floor(p.latitude / gridSize)}_${Math.floor(p.longitude / gridSize)}`;
@@ -120,8 +123,13 @@ function MarkerCluster({
       }))
       .filter((c) => c.count > 0);
 
-    setClusters(newClusters);
-  };
+    // Bandingkan dengan key sederhana: jumlah cluster + jumlah total points
+    const newKey = newClusters.map((c) => `${c.count}`).join(",");
+    if (newKey !== clustersKeyRef.current) {
+      clustersKeyRef.current = newKey;
+      setClusters(newClusters);
+    }
+  }, [map]);
 
   useEffect(() => {
     recomputeClusters();
@@ -133,7 +141,7 @@ function MarkerCluster({
       map.off("zoomend", recomputeClusters);
       map.off("moveend", recomputeClusters);
     };
-  }, [potholes, map]);
+  }, [recomputeClusters, map]);
 
   return (
     <>
@@ -145,9 +153,6 @@ function MarkerCluster({
               key={pothole.id}
               position={[pothole.latitude, pothole.longitude]}
               icon={createMarkerIcon()}
-              eventHandlers={{
-                click: () => onSelectPothole(pothole),
-              }}
             >
               <Popup>
                 <PotholePopup pothole={pothole} />
@@ -161,34 +166,45 @@ function MarkerCluster({
             key={`cluster-${i}`}
             position={cluster.center}
             icon={createClusterIcon(cluster.count)}
-            eventHandlers={{
-              click: () => {
-                map.flyTo(cluster.center, map.getZoom() + 2, {
-                  duration: 0.8,
-                });
-              },
-            }}
+            eventHandlers={
+              cluster.count < 6
+                ? {}  // Tidak zoom, biarkan popup muncul
+                : {
+                    click: () => {
+                      map.flyTo(cluster.center, map.getZoom() + 2, {
+                        duration: 0.8,
+                      });
+                    },
+                  }
+            }
           >
             <Popup>
-              <div
-                style={{
-                  padding: "8px",
-                  fontFamily: "'Fira Sans', sans-serif",
-                }}
-              >
-                <p style={{ fontWeight: 600, fontSize: "14px" }}>
-                  {cluster.count} titik kerusakan
-                </p>
-                <p
+              {cluster.count < 6 ? (
+                <ClusterPopup
+                  points={cluster.points}
+                  onSelectPothole={onSelectPothole}
+                />
+              ) : (
+                <div
                   style={{
-                    fontSize: "12px",
-                    color: "#94a3b8",
-                    marginTop: "4px",
+                    padding: "8px",
+                    fontFamily: "'Fira Sans', sans-serif",
                   }}
                 >
-                  Klik untuk zoom ke area ini
-                </p>
-              </div>
+                  <p style={{ fontWeight: 600, fontSize: "14px", color: "#1e293b" }}>
+                    {cluster.count} titik kerusakan
+                  </p>
+                  <p
+                    style={{
+                      fontSize: "12px",
+                      color: "#64748b",
+                      marginTop: "4px",
+                    }}
+                  >
+                    Klik untuk zoom ke area ini
+                  </p>
+                </div>
+              )}
             </Popup>
           </Marker>
         );
@@ -232,7 +248,7 @@ export function MapCanvas({
 
         <TileLayer
           attribution='&copy; <a href="https://carto.com/">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
         />
 
         <MapEvents onSelectPothole={onSelectPothole} />

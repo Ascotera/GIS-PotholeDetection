@@ -66,34 +66,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // ── Deduplikasi spasial (PostGIS) ─────────
-    const duplicateCheck = await prisma.$queryRawUnsafe<{ count: bigint }[]>(
-      `
-      SELECT COUNT(*) as count
-      FROM potholes
-      WHERE ST_DWithin(
-        location::geography,
-        ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography,
-        $3
-      )
-      `,
-      longitude,
-      latitude,
-      DEDUP_RADIUS_METERS
-    );
-
-    if (Number(duplicateCheck[0]?.count ?? 0) > 0) {
-      return NextResponse.json(
-        {
-          success:   false,
-          duplicate: true,
-          message:   `Titik duplikat dalam radius ${DEDUP_RADIUS_METERS}m. Data dilewati.`,
-        },
-        { status: 409 }
-      );
-    }
-
-    // ── Upload gambar ke Cloudinary ───────────
+    // ── Upload gambar ke Cloudinary (di luar transaction) ──
     let imageUrl: string | null = null;
     let cloudinaryId: string | null = null;
 
@@ -123,30 +96,76 @@ export async function POST(request: NextRequest) {
       cloudinaryId = uploadResult.public_id;
     }
 
-    // ── Simpan ke database ────────────────────
-    const pothole = await prisma.$queryRawUnsafe<unknown[]>(
-      `
-      INSERT INTO potholes
-        (id, latitude, longitude, confidence_score, image_url, cloudinary_id,
-         bounding_boxes, timestamp, source, location, created_at, updated_at)
-      VALUES
-        (gen_random_uuid(), $1, $2, $3, $4, $5, $6::jsonb, $7, $8,
-         ST_SetSRID(ST_MakePoint($2, $1), 4326), NOW(), NOW())
-      RETURNING id, latitude, longitude, confidence_score,
-                image_url, bounding_boxes, timestamp, source, created_at
-      `,
-      latitude,
-      longitude,
-      confidence_score,
-      imageUrl,
-      cloudinaryId,
-      boundingBoxes ? JSON.stringify(boundingBoxes) : null,
-      timestamp ? new Date(timestamp) : new Date(),
-      source
+    // ── Dedup + Insert dalam SERIALIZABLE TRANSACTION ──
+    // Mencegah race condition: 2 request bersamaan lolos duplikat check
+    const pothole = await prisma.$transaction(
+      async (tx) => {
+        // 1. Cek duplikat (dalam transaction, row di-lock)
+        const duplicateCheck = await tx.$queryRawUnsafe<{ count: bigint }[]>(
+          `
+          SELECT COUNT(*) as count
+          FROM potholes
+          WHERE ST_DWithin(
+            location::geography,
+            ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography,
+            $3
+          )
+          `,
+          longitude,
+          latitude,
+          DEDUP_RADIUS_METERS
+        );
+
+        if (Number(duplicateCheck[0]?.count ?? 0) > 0) {
+          // Return null untuk menandakan duplikat
+          return null;
+        }
+
+        // 2. Insert jika tidak ada duplikat
+        const result = await tx.$queryRawUnsafe<unknown[]>(
+          `
+          INSERT INTO potholes
+            (id, latitude, longitude, confidence_score, image_url, cloudinary_id,
+             bounding_boxes, timestamp, source, location, created_at, updated_at)
+          VALUES
+            (gen_random_uuid(), $1, $2, $3, $4, $5, $6::jsonb, $7, $8,
+             ST_SetSRID(ST_MakePoint($2, $1), 4326), NOW(), NOW())
+          RETURNING id, latitude, longitude, confidence_score,
+                    image_url, bounding_boxes, timestamp, source, created_at
+          `,
+          latitude,
+          longitude,
+          confidence_score,
+          imageUrl,
+          cloudinaryId,
+          boundingBoxes ? JSON.stringify(boundingBoxes) : null,
+          timestamp ? new Date(timestamp) : new Date(),
+          source
+        );
+
+        return result[0];
+      },
+      {
+        isolationLevel: "Serializable",  // Cegah race condition
+        timeout: 3000,                  // 3 detik timeout
+      }
     );
 
+    // Handle hasil transaction
+    if (pothole === null) {
+      // Duplikat terdeteksi dalam transaction
+      return NextResponse.json(
+        {
+          success:   false,
+          duplicate: true,
+          message:   `Titik duplikat dalam radius ${DEDUP_RADIUS_METERS}m. Data dilewati.`,
+        },
+        { status: 409 }
+      );
+    }
+
     return NextResponse.json(
-      { success: true, message: "Data pothole berhasil disimpan.", data: pothole[0] },
+      { success: true, message: "Data pothole berhasil disimpan.", data: pothole },
       { status: 201 }
     );
 

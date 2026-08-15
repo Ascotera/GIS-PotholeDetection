@@ -117,10 +117,10 @@ export function PotholePopup({ pothole }: { pothole: Pothole }) {
           {boxes.length > 0 && (
             <BoundingBoxOverlay boxes={boxes} imageRef={imageRef} />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#080c18] via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-white/60 via-transparent to-transparent" />
           {/* Bounding box count badge */}
           {boxes.length > 0 && (
-            <div className="absolute top-2 right-2 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-mono font-semibold text-red-400 backdrop-blur-sm">
+            <div className="absolute top-2 right-2 rounded-md bg-white/80 px-2 py-0.5 text-[10px] font-mono font-semibold text-red-500 backdrop-blur-sm shadow-sm">
               {boxes.length} box{boxes.length > 1 ? "es" : ""}
             </div>
           )}
@@ -131,19 +131,19 @@ export function PotholePopup({ pothole }: { pothole: Pothole }) {
       <div className="space-y-3 bg-transparent px-4 pb-4 pt-1">
         {/* Confidence Score */}
         <div>
-          <div className="mb-1.5 flex items-center justify-between text-xs text-slate-400">
+          <div className="mb-1.5 flex items-center justify-between text-xs text-gray-500">
             <span>Confidence Score</span>
             <span className="font-mono text-sm font-semibold text-primary">
               {confidencePercent(pothole.confidenceScore)}
             </span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
             <div
               className="h-full rounded-full bg-primary transition-all duration-500"
               style={{ width: `${pothole.confidenceScore * 100}%` }}
             />
           </div>
-          <p className="mt-1.5 text-[10px] text-slate-500">
+          <p className="mt-1.5 text-[10px] text-gray-400">
             Tingkat kepercayaan model AI terhadap deteksi ini
           </p>
         </div>
@@ -151,22 +151,22 @@ export function PotholePopup({ pothole }: { pothole: Pothole }) {
         {/* Bounding Boxes Detail */}
         {boxes.length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-[10px] uppercase tracking-wider text-slate-500">
+            <p className="text-[10px] uppercase tracking-wider text-gray-400">
               Bounding Boxes ({boxes.length})
             </p>
             <div className="max-h-[80px] space-y-1 overflow-y-auto">
               {boxes.map((box, i) => (
                 <div
                   key={i}
-                  className="flex items-center justify-between rounded-md bg-white/[0.04] px-2.5 py-1.5"
+                  className="flex items-center justify-between rounded-md bg-gray-50 px-2.5 py-1.5"
                 >
                   <div className="flex items-center gap-2">
                     <span className="inline-block h-2 w-2 rounded-full bg-red-500" />
-                    <span className="text-[11px] font-medium text-slate-300">
+                    <span className="text-[11px] font-medium text-gray-700">
                       {box.class_name}
                     </span>
                   </div>
-                  <span className="font-mono text-[10px] text-slate-400">
+                  <span className="font-mono text-[10px] text-gray-500">
                     {(box.confidence * 100).toFixed(1)}%
                   </span>
                 </div>
@@ -177,28 +177,28 @@ export function PotholePopup({ pothole }: { pothole: Pothole }) {
 
         {/* Coordinates */}
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-lg bg-white/[0.04] px-3 py-2.5">
-            <p className="text-[10px] uppercase tracking-wider text-slate-500">
+          <div className="rounded-lg bg-gray-50 px-3 py-2.5">
+            <p className="text-[10px] uppercase tracking-wider text-gray-400">
               Latitude
             </p>
-            <p className="mt-0.5 font-mono text-xs font-medium text-white">
+            <p className="mt-0.5 font-mono text-xs font-medium text-gray-900">
               {pothole.latitude.toFixed(6)}
             </p>
           </div>
-          <div className="rounded-lg bg-white/[0.04] px-3 py-2.5">
-            <p className="text-[10px] uppercase tracking-wider text-slate-500">
+          <div className="rounded-lg bg-gray-50 px-3 py-2.5">
+            <p className="text-[10px] uppercase tracking-wider text-gray-400">
               Longitude
             </p>
-            <p className="mt-0.5 font-mono text-xs font-medium text-white">
+            <p className="mt-0.5 font-mono text-xs font-medium text-gray-900">
               {pothole.longitude.toFixed(6)}
             </p>
           </div>
         </div>
 
         {/* Timestamp */}
-        <div className="flex items-center gap-2 rounded-lg bg-white/[0.04] px-3 py-2.5">
+        <div className="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2.5">
           <svg
-            className="h-3.5 w-3.5 text-slate-500"
+            className="h-3.5 w-3.5 text-gray-400"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -210,7 +210,7 @@ export function PotholePopup({ pothole }: { pothole: Pothole }) {
               d="M12 6v6l4 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          <span className="text-xs text-slate-300">
+          <span className="text-xs text-gray-600">
             {formatDate(pothole.timestamp)}
           </span>
         </div>

@@ -58,7 +58,7 @@ export function Sidebar({
       {/* Backdrop mobile */}
       {open && (
         <div
-          className="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm sm:hidden"
+          className="fixed inset-0 z-30 bg-black/20 backdrop-blur-sm sm:hidden"
           onClick={onClose}
         />
       )}
@@ -73,24 +73,24 @@ export function Sidebar({
             : "-translate-x-full sm:-translate-x-[calc(100%+16px)]"
         )}
       >
-        <div className="glass-dark flex h-full flex-col overflow-hidden sm:rounded-2xl">
+        <div className="glass flex h-full flex-col overflow-hidden shadow-sm sm:rounded-2xl">
           {/* ── Header ── */}
           <div
             className="flex items-center justify-between px-4 py-3.5"
-            style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}
+            style={{ borderBottom: "1px solid rgba(0,0,0,0.06)" }}
           >
             <div className="flex items-center gap-2.5">
               <div
                 className="flex h-8 w-8 items-center justify-center rounded-xl"
-                style={{ background: "rgba(59,130,246,0.12)" }}
+                style={{ background: "rgba(59,130,246,0.1)" }}
               >
                 <SlidersHorizontal className="h-4 w-4 text-primary" />
               </div>
               <div>
-                <p className="text-sm font-semibold leading-none text-white">
+                <p className="text-sm font-semibold leading-none text-gray-900">
                   Panel Kontrol
                 </p>
-                <p className="mt-0.5 text-[10px] leading-none text-slate-500">
+                <p className="mt-0.5 text-[10px] leading-none text-gray-500">
                   Filter &amp; pencarian data
                 </p>
               </div>
@@ -103,14 +103,14 @@ export function Sidebar({
                     onFiltersChange({ minConfidence: 0, maxConfidence: 1 })
                   }
                   title="Reset filter"
-                  className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-white/5 hover:text-white"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
               )}
               <span
                 className="rounded-lg px-2.5 py-1 font-mono text-[11px] font-medium text-primary"
-                style={{ background: "rgba(59,130,246,0.1)" }}
+                style={{ background: "rgba(59,130,246,0.08)" }}
               >
                 {stats.total} titik
               </span>
@@ -121,15 +121,15 @@ export function Sidebar({
           <div className="flex-1 space-y-2.5 overflow-y-auto p-3 scrollbar-thin">
 
             {/* Card: Confidence Score */}
-            <div className="glass-dark rounded-xl p-4">
+            <div className="glass rounded-xl p-4">
               <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <SlidersHorizontal className="h-3.5 w-3.5 text-primary" />
-                  <span className="text-xs font-semibold text-white">
+                  <span className="text-xs font-semibold text-gray-900">
                     Confidence Score
                   </span>
                 </div>
-                <span className="text-[10px] text-slate-500">
+                <span className="text-[10px] text-gray-500">
                   {confidencePercent(filters.minConfidence)} —{" "}
                   {confidencePercent(filters.maxConfidence)}
                 </span>
@@ -139,17 +139,17 @@ export function Sidebar({
                 {/* Min slider */}
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <span className="text-[10px] text-slate-500">Min</span>
+                    <span className="text-[10px] text-gray-500">Min</span>
                     <span
                       className="rounded px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary"
-                      style={{ background: "rgba(59,130,246,0.12)" }}
+                      style={{ background: "rgba(59,130,246,0.08)" }}
                     >
                       {confidencePercent(filters.minConfidence)}
                     </span>
                   </div>
                   <div className="relative flex items-center">
                     <div
-                      className="absolute h-1 rounded-full bg-primary/60"
+                      className="absolute h-1 rounded-full bg-primary/40"
                       style={{ width: `${filters.minConfidence * 100}%` }}
                     />
                     <input
@@ -163,7 +163,7 @@ export function Sidebar({
                           minConfidence: Number(e.target.value) / 100,
                         })
                       }
-                      className="relative h-1 w-full cursor-pointer appearance-none rounded-full bg-white/10 accent-primary"
+                      className="relative h-1 w-full cursor-pointer appearance-none rounded-full bg-gray-200 accent-primary"
                     />
                   </div>
                 </div>
@@ -171,17 +171,17 @@ export function Sidebar({
                 {/* Max slider */}
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <span className="text-[10px] text-slate-500">Max</span>
+                    <span className="text-[10px] text-gray-500">Max</span>
                     <span
                       className="rounded px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary"
-                      style={{ background: "rgba(59,130,246,0.12)" }}
+                      style={{ background: "rgba(59,130,246,0.08)" }}
                     >
                       {confidencePercent(filters.maxConfidence)}
                     </span>
                   </div>
                   <div className="relative flex items-center">
                     <div
-                      className="absolute h-1 rounded-full bg-primary/60"
+                      className="absolute h-1 rounded-full bg-primary/40"
                       style={{ width: `${filters.maxConfidence * 100}%` }}
                     />
                     <input
@@ -195,7 +195,7 @@ export function Sidebar({
                           maxConfidence: Number(e.target.value) / 100,
                         })
                       }
-                      className="relative h-1 w-full cursor-pointer appearance-none rounded-full bg-white/10 accent-primary"
+                      className="relative h-1 w-full cursor-pointer appearance-none rounded-full bg-gray-200 accent-primary"
                     />
                   </div>
                 </div>
@@ -203,17 +203,17 @@ export function Sidebar({
             </div>
 
             {/* Card: Rentang Waktu */}
-            <div className="glass-dark rounded-xl p-4">
+            <div className="glass rounded-xl p-4">
               <div className="mb-4 flex items-center gap-2">
                 <CalendarRange className="h-3.5 w-3.5 text-accent" />
-                <span className="text-xs font-semibold text-white">
+                <span className="text-xs font-semibold text-gray-900">
                   Rentang Waktu
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-1.5 block text-[10px] text-slate-500">
+                  <label className="mb-1.5 block text-[10px] text-gray-500">
                     Dari
                   </label>
                   <input
@@ -225,11 +225,11 @@ export function Sidebar({
                         startDate: e.target.value || undefined,
                       })
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/30 px-2.5 py-2 text-xs text-white transition-colors focus:outline-none focus:ring-1 focus:ring-primary [color-scheme:dark]"
+                    className="w-full rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-xs text-gray-900 transition-colors focus:outline-none focus:ring-1 focus:ring-primary [color-scheme:light]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[10px] text-slate-500">
+                  <label className="mb-1.5 block text-[10px] text-gray-500">
                     Sampai
                   </label>
                   <input
@@ -241,32 +241,32 @@ export function Sidebar({
                         endDate: e.target.value || undefined,
                       })
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/30 px-2.5 py-2 text-xs text-white transition-colors focus:outline-none focus:ring-1 focus:ring-primary [color-scheme:dark]"
+                    className="w-full rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-xs text-gray-900 transition-colors focus:outline-none focus:ring-1 focus:ring-primary [color-scheme:light]"
                   />
                 </div>
               </div>
             </div>
 
             {/* Card: Daftar Titik */}
-            <div className="glass-dark rounded-xl">
+            <div className="glass rounded-xl">
               {/* Toggle header */}
               <button
                 onClick={() => setShowList(!showList)}
-                className="flex w-full items-center justify-between rounded-xl px-4 py-3.5 transition-colors hover:bg-white/5"
+                className="flex w-full items-center justify-between rounded-xl px-4 py-3.5 transition-colors hover:bg-gray-50"
               >
                 <div className="flex items-center gap-2">
-                  <List className="h-3.5 w-3.5 text-blue-400" />
-                  <span className="text-xs font-semibold text-white">
+                  <List className="h-3.5 w-3.5 text-blue-600" />
+                  <span className="text-xs font-semibold text-gray-900">
                     Daftar Titik
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+                  <span className="rounded-md bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] text-gray-500">
                     {filteredPotholes.length}
                   </span>
                   <ChevronDown
                     className={cn(
-                      "h-3.5 w-3.5 text-slate-500 transition-transform duration-200",
+                      "h-3.5 w-3.5 text-gray-400 transition-transform duration-200",
                       showList && "rotate-180"
                     )}
                   />
@@ -275,16 +275,16 @@ export function Sidebar({
 
               {/* Expanded content */}
               {showList && (
-                  <div className="border-t border-white/10 px-3 pb-3">
+                  <div className="border-t border-gray-100 px-3 pb-3">
                   {/* Search */}
                   <div className="relative my-2.5">
-                    <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-600" />
+                    <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                     <input
                       type="text"
                       placeholder="Cari koordinat..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full rounded-lg border border-white/10 bg-black/30 py-2.5 pl-9 pr-3 text-xs text-white placeholder-slate-600 transition-colors focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="w-full rounded-lg border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-xs text-gray-900 placeholder-gray-400 transition-colors focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>
 
@@ -296,8 +296,8 @@ export function Sidebar({
                       </div>
                     ) : filteredPotholes.length === 0 ? (
                       <div className="py-8 text-center">
-                        <MapPin className="mx-auto mb-2 h-5 w-5 text-slate-700" />
-                        <p className="text-xs text-slate-600">
+                        <MapPin className="mx-auto mb-2 h-5 w-5 text-gray-300" />
+                        <p className="text-xs text-gray-400">
                           Tidak ada data
                         </p>
                       </div>
@@ -306,12 +306,12 @@ export function Sidebar({
                         <button
                           key={p.id}
                           onClick={() => onSelectPothole(p)}
-                          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-all duration-150 hover:bg-white/5"
+                          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-all duration-150 hover:bg-gray-50"
                         >
                           <div className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-red-400" />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="truncate font-mono text-[11px] text-white/75">
+                              <span className="truncate font-mono text-[11px] text-gray-600">
                                 {p.latitude.toFixed(4)},{" "}
                                 {p.longitude.toFixed(4)}
                               </span>
@@ -319,7 +319,7 @@ export function Sidebar({
                                 {confidencePercent(p.confidenceScore)}
                               </span>
                             </div>
-                            <div className="mt-0.5 flex items-center gap-1 text-[10px] text-slate-600">
+                            <div className="mt-0.5 flex items-center gap-1 text-[10px] text-gray-400">
                               <Clock className="h-2.5 w-2.5" />
                               <span>{formatDateShort(p.timestamp)}</span>
                             </div>
@@ -336,9 +336,9 @@ export function Sidebar({
           {/* ── Footer ── */}
           <div
             className="px-4 py-2.5"
-            style={{ borderTop: "1px solid rgba(255,255,255,0.05)" }}
+            style={{ borderTop: "1px solid rgba(0,0,0,0.05)" }}
           >
-            <p className="text-center text-[10px] text-slate-700">
+            <p className="text-center text-[10px] text-gray-400">
               GIS Pothole Detection · Kec. Genuk
             </p>
           </div>

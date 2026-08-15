@@ -56,15 +56,15 @@ export function StatsBar({ stats }: { stats: PotholeStats }) {
       label: "Rata-rata Confidence",
       value: Math.round(stats.avgConfidence * 100),
       suffix: "%",
-      color: "text-blue-400",
-      bg: "bg-blue-400/10",
-      border: "border-blue-400/20",
+      color: "text-blue-600",
+      bg: "bg-blue-500/10",
+      border: "border-blue-500/20",
     },
   ];
 
   return (
     <div className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 sm:bottom-6">
-      <div className="glass-dark flex items-center gap-2 rounded-2xl p-2 sm:gap-3 sm:p-2.5">
+      <div className="glass flex items-center gap-2 rounded-2xl p-2 shadow-sm sm:gap-3 sm:p-2.5">
         {cards.map((card) => (
           <div
             key={card.label}
@@ -72,13 +72,13 @@ export function StatsBar({ stats }: { stats: PotholeStats }) {
           >
             <card.icon className={`h-4 w-4 ${card.color} sm:h-5 sm:w-5`} />
             <div className="min-w-0">
-              <p className="text-[10px] text-slate-400 sm:text-xs">
+              <p className="text-[10px] text-gray-500 sm:text-xs">
                 {card.label}
               </p>
               <p className={`font-mono text-sm font-bold ${card.color} sm:text-lg`}>
                 <AnimatedNumber value={card.value} />
                 {card.suffix && (
-                  <span className="text-xs text-blue-400/70">%</span>
+                  <span className="text-xs text-blue-500/70">%</span>
                 )}
               </p>
             </div>

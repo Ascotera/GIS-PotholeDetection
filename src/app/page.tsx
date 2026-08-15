@@ -5,6 +5,7 @@ import { useState, useCallback, useEffect } from "react";
 import { Sidebar } from "@/components/sidebar/Sidebar";
 import { Header } from "@/components/ui/Header";
 import { StatsBar } from "@/components/ui/StatsBar";
+import { PotholeDetailPanel } from "@/components/map/PotholeDetailPanel";
 import type { Pothole, PotholeFilters, PotholeStats } from "@/types/pothole";
 
 const MapCanvas = dynamic(
@@ -12,7 +13,7 @@ const MapCanvas = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-screen w-screen items-center justify-center bg-[#020617]">
+      <div className="flex h-screen w-screen items-center justify-center bg-gray-50">
         <div className="flex flex-col items-center gap-4">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
           <p className="text-sm text-muted-foreground font-mono">
@@ -37,6 +38,7 @@ export default function HomePage() {
   });
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
+  const [selectedPothole, setSelectedPothole] = useState<Pothole | null>(null);
 
   const fetchPotholes = useCallback(async () => {
     try {
@@ -67,14 +69,17 @@ export default function HomePage() {
   }, [fetchPotholes]);
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-[#020617]">
+    <main className="relative h-screen w-screen overflow-hidden bg-gray-50">
       <Header
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
         isSyncing={isLoading}
       />
 
-      <MapCanvas potholes={potholes} onSelectPothole={() => {}} />
+      <MapCanvas
+        potholes={potholes}
+        onSelectPothole={setSelectedPothole}
+      />
 
       <StatsBar stats={stats} />
 
@@ -85,9 +90,17 @@ export default function HomePage() {
         stats={stats}
         filters={filters}
         onFiltersChange={setFilters}
-        onSelectPothole={() => {}}
+        onSelectPothole={setSelectedPothole}
         isLoading={isLoading}
       />
+
+      {/* Detail Panel — muncul saat pothole dipilih dari cluster list */}
+      {selectedPothole && (
+        <PotholeDetailPanel
+          pothole={selectedPothole}
+          onClose={() => setSelectedPothole(null)}
+        />
+      )}
     </main>
   );
 }
