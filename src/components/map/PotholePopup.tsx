@@ -86,7 +86,7 @@ function BoundingBoxOverlay({
               fontFamily="'Fira Code', monospace"
               fontWeight={600}
             >
-              {box.class_name} {(box.confidence * 100).toFixed(0)}%
+              Jalan Berlubang {(box.confidence * 100).toFixed(0)}%
             </text>
           </g>
         );
@@ -163,7 +163,7 @@ export function PotholePopup({ pothole }: { pothole: Pothole }) {
                   <div className="flex items-center gap-2">
                     <span className="inline-block h-2 w-2 rounded-full bg-red-500" />
                     <span className="text-[11px] font-medium text-gray-700">
-                      {box.class_name}
+                      Jalan Berlubang
                     </span>
                   </div>
                   <span className="font-mono text-[10px] text-gray-500">
