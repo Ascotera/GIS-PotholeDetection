@@ -11,7 +11,12 @@ function BoundingBoxOverlay({
   boxes: BoundingBox[];
   imageRef: React.RefObject<HTMLImageElement | null>;
 }) {
-  const [dims, setDims] = useState<{ w: number; h: number; naturalW: number; naturalH: number } | null>(null);
+  const [dims, setDims] = useState<{
+    containerW: number;
+    containerH: number;
+    naturalW: number;
+    naturalH: number;
+  } | null>(null);
 
   useEffect(() => {
     const img = imageRef.current;
@@ -20,8 +25,8 @@ function BoundingBoxOverlay({
     const update = () => {
       if (img.naturalWidth && img.naturalHeight) {
         setDims({
-          w: img.clientWidth,
-          h: img.clientHeight,
+          containerW: img.clientWidth,
+          containerH: img.clientHeight,
           naturalW: img.naturalWidth,
           naturalH: img.naturalHeight,
         });
@@ -35,19 +40,30 @@ function BoundingBoxOverlay({
 
   if (!dims || !boxes.length) return null;
 
-  const scaleX = dims.w / dims.naturalW;
-  const scaleY = dims.h / dims.naturalH;
+  // Hitung area gambar aktual setelah object-cover
+  // object-cover: scale = MAX(containerW/naturalW, containerH/naturalH)
+  // agar gambar mengisi seluruh container (beberapa bagian ter-crop)
+  const scale = Math.max(
+    dims.containerW / dims.naturalW,
+    dims.containerH / dims.naturalH
+  );
+  const renderW = dims.naturalW * scale;
+  const renderH = dims.naturalH * scale;
+  // Offset bisa negatif = bagian gambar yang ter-crop (di luar container)
+  const offsetX = (dims.containerW - renderW) / 2;
+  const offsetY = (dims.containerH - renderH) / 2;
 
   return (
     <svg
       className="absolute inset-0 h-full w-full pointer-events-none"
-      viewBox={`0 0 ${dims.w} ${dims.h}`}
+      viewBox={`0 0 ${dims.containerW} ${dims.containerH}`}
     >
       {boxes.map((box, i) => {
-        const x = box.x1 * scaleX;
-        const y = box.y1 * scaleY;
-        const w = (box.x2 - box.x1) * scaleX;
-        const h = (box.y2 - box.y1) * scaleY;
+        // Konversi koordinat pixel YOLO → koordinat SVG dengan offset & scale yang benar
+        const x = offsetX + box.x1 * scale;
+        const y = offsetY + box.y1 * scale;
+        const w = (box.x2 - box.x1) * scale;
+        const h = (box.y2 - box.y1) * scale;
         const color = "#EF4444";
 
         return (
